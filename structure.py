@@ -2,7 +2,7 @@
 
 Maps the 4 combinatorial mutation sites (V39, D40, G41, V54) onto high-resolution
 crystal structures:
-  - PDB 1PGA: Apo crystal structure of Streptococcus protein G B1 domain (1.9 Å)
+  - PDB 1PGA: Apo crystal structure of Streptococcus protein G B1 domain (2.07 Å)
   - PDB 1FCC: protein G C2 fragment (same residues at these positions) bound to human IgG Fc (3.2 Å)
 
 Reports:
@@ -17,6 +17,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from scipy.stats import pearsonr, spearmanr
 from Bio.PDB import PDBParser
 
 import gb1
@@ -230,7 +231,7 @@ def run_pipeline():
     generate_pymol_script()
 
     print("\n--- Summary of Structural & Epistasis Findings ---")
-    print("1. All 4 mutation sites are within < 4.8 Å heavy-atom contact in the beta-hairpin:")
+    print("1. All 4 mutation sites are within < 4.8 A heavy-atom contact (39-41 in the helix-to-b3 loop, 54 in b4):")
     pairs = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
     for i, j in pairs:
         print(f"   {RESIDUE_NAMES[i]} - {RESIDUE_NAMES[j]}: Min Dist = {min_dist[i, j]:.2f} Å | Epistatic Energy = {coupling_matrix[i, j]:.2f}")
@@ -239,6 +240,21 @@ def run_pipeline():
     for res, contacts in struct_info["interface_contacts"].items():
         contact_str = ", ".join(f"{c['fc_residue']} ({c['min_distance']} Å)" for c in contacts)
         print(f"   GB1 {res} -> {contact_str}")
+
+    print("\n3. Distance against coupling, and how little 6 points support:")
+    for name, label, keep in [
+        ("min_distances", "min heavy-atom, all 6 pairs", None),
+        ("ca_distances", "C-alpha, all 6 pairs", None),
+        ("min_distances", "min heavy-atom, excluding the 2 peptide bonds", 2.0),
+    ]:
+        D = np.array(struct_info[name])
+        xy = [(D[i, j], coupling_matrix[i, j]) for i, j in pairs
+              if keep is None or D[i, j] > keep]
+        x, y = [a for a, _ in xy], [b for _, b in xy]
+        rs, ps = spearmanr(x, y)
+        rp, pp = pearsonr(x, y)
+        print(f"   {label:<46} n={len(x)}  Spearman {rs:+.3f} (p={ps:.2f})  Pearson {rp:+.3f} (p={pp:.2f})")
+    print("   The sign is not stable across these choices, so no directional claim is made.")
 
     print("\nGenerated outputs:")
     print("  - results/structure_epistasis.png")
