@@ -13,7 +13,7 @@ knowing which amino acids resemble each other, model size makes no difference, a
 
 [Part 3](#part-3-in-silico-directed-evolution--active-learning) replays an active learning campaign in silico, where each "assay" looks up a measured fitness. With 40 starting variants and 240 assays in total, Expected Improvement found the best variant (`FWAA`, fitness 8.76) in 4 of 5 seeds, against 1 of 5 for greedy selection and 0 of 5 for random screening. Five seeds is too few for firm rankings between strategies.
 
-[Part 4](#part-4-3d-structural-biophysics--epistasis-mapping) maps the 4 mutated positions onto crystal structures (PDB `1PGA`, and `1FCC`, which holds the closely related C2 domain bound to an antibody Fc fragment). The four positions lie close together and touch the Fc interface. Distance does not predict pairwise epistasis: across the 6 pairs, rank correlation is 0.14.
+[Part 4](#part-4-3d-structural-biophysics--epistasis-mapping) maps the 4 mutated positions onto crystal structures (PDB `1PGA`, and `1FCC`, which holds the closely related C2 domain bound to an antibody Fc fragment). The four positions lie close together and touch the Fc interface, and the strongest coupling is the closest cross-strand contact. With only 6 pairs, and a correlation that runs from +0.51 to −0.80 depending on the metric and on whether two covalent peptide bonds are counted as contacts, no claim is made about distance predicting epistasis.
 
 ## Data
 
@@ -188,11 +188,11 @@ Mean ± standard deviation over 5 seeds.
 Where are the four mutated positions in the folded protein, and does physical closeness explain which pairs interact most?
 
 Part 4 maps the 4 combinatorial mutation sites (V39, D40, G41, V54) onto high-resolution experimental structures:
-- **PDB `1PGA`:** Apo crystal structure of the B1 domain of streptococcal protein G (1.9 Å).
+- **PDB `1PGA`:** Apo crystal structure of the B1 domain of streptococcal protein G (2.07 Å).
 - **PDB `1FCC`:** Crystal structure of the C2 fragment of streptococcal protein G bound to the Fc domain of human IgG (3.2 Å). C2 is a close relative of the B1 domain and has the same residues (V39, D40, G41, V54) at these positions.
 
 ### 1. Spatial Proximity & Contact Network
-Residues 39, 40, and 41 reside in the second loop of the $\beta$-hairpin, while residue 54 is located in the C-terminal $\beta$-strand. Because the strands fold antiparallel, all four positions lie within about 5 Å of each other:
+Per `1PGA`'s own secondary-structure records (helix 23-36; strands 1-9, 12-20, 42-46, 50-56), residues 39, 40 and 41 sit in the loop joining the $\alpha$-helix to strand $\beta$3, and residue 54 is in strand $\beta$4. So three of the four positions are not in a strand at all: their closeness to V54 comes from that loop packing against $\beta$4, not from antiparallel strand pairing. All four lie within about 5 Å of each other:
 
 | Residue Pair | C$\alpha$ Distance (Å) | Min Heavy-Atom Distance (Å) | Epistatic Coupling Energy (Norm) |
 |---|---|---|---|
@@ -206,7 +206,9 @@ Residues 39, 40, and 41 reside in the second loop of the $\beta$-hairpin, while 
 ![Structure and Epistasis](results/structure_epistasis.png)
 
 ### 2. Does Distance Explain Epistasis?
-- **No, not in these data.** Across the 6 pairs, the rank correlation between minimum heavy-atom distance and epistatic coupling is 0.14 (0.31 using Cα distances). The two sequence neighbours (39–40, 40–41) are the closest pairs but have middling or low coupling. The strongest coupling (41–54, 4.31) is a cross-strand contact, which is suggestive, but 6 pairs cannot support a general rule.
+- **Six pairs cannot answer this, and the statistic is not stable enough to quote.** Depending on defensible choices the correlation between distance and coupling is +0.14 (Spearman, min heavy-atom), +0.31 (Spearman, Cα), +0.51 (Pearson, min heavy-atom), or **−0.80** (Spearman, after dropping the two pairs whose "distance" is a covalent peptide bond rather than a contact). No p-value is below 0.18. An earlier version of this README quoted the +0.14 as evidence that distance does not predict epistasis; that was a directional claim drawn from an unstable statistic, and it has been withdrawn. `structure.py` now prints all three variants so the instability is visible.
+- **What does survive:** the strongest coupling (41–54, 4.31) is the closest cross-strand side-chain contact (3.67 Å), and the two sequence neighbours (39–40, 40–41) are the closest pairs by distance yet have middling or low coupling. That is an observation about these four positions, not a rule about proteins.
+- **A caveat on all of it:** every distance here is measured in the wild type, where position 41 is glycine and has no side chain, while the couplings come from variants in which those side chains have been replaced. A wild-type contact map is a rough guide to coupling between substitutions it does not contain.
 - **Contacts with the antibody Fc:** In PDB `1FCC`, all 4 positions lie close to Fc heavy chain residues:
   - **GB1 Val39** $\rightarrow$ Fc Asn434 (3.28 Å)
   - **GB1 Asp40** $\rightarrow$ Fc His433 (3.37 Å) & Asn434 (3.64 Å)
